@@ -1331,7 +1331,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
   const metaTitle = page === 'vm' ? '宿主机' : '平台'
   const metaValue = (asset: Asset) => page === 'vm' ? hostName(asset) : platformLabel(asset)
   const assetNameLabel = page === 'host' ? '服务器名称' : page === 'vm' ? '虚拟机名称' : '资源名称'
-  const teamColumnLabel = page === 'host' || page === 'vm' ? '团队' : '运维团队'
+  const teamColumnLabel = '团队'
   const assetColumns: { key: string; label: string; column: TableColumnsType<Asset>[number] }[] = [
     {
       key: 'name', label: assetNameLabel,
@@ -1490,7 +1490,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
           options: assetColumnFilterOptions.team,
           selectedValues: columnFilters.team ?? [],
           onChange: next => setColumnFilter('team', next),
-          searchPlaceholder: page === 'host' || page === 'vm' ? '搜索团队' : '搜索运维团队',
+          searchPlaceholder: '搜索团队',
         },
         render: (_, asset) => teamName(asset.teamId),
       },
@@ -1632,8 +1632,8 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
       { key: 'model', label: '型号', children: selected.model || '—' },
     ] : []),
     ...(!isNetworkKind(selected.kind) ? [{ key: 'platform', label: '平台', children: platformLabel(selected) }] : []),
-    { key: 'group', label: isNetworkKind(selected.kind) ? '所属项目' : '项目', children: groupName(selected.groupId) },
-    { key: 'team', label: isNetworkKind(selected.kind) ? '运维团队' : '团队', children: teamName(selected.teamId) },
+    { key: 'group', label: '项目', children: groupName(selected.groupId) },
+    { key: 'team', label: '团队', children: teamName(selected.teamId) },
     ...(isNetworkKind(selected.kind) ? [{ key: 'owner', label: '负责人', children: selected.owner || '—' }] : []),
     { key: 'environment', label: '环境', children: selected.environment || '—' },
     { key: 'address', label: '管理地址 / IP', children: <span className="mono">{selected.address || '—'}</span> },

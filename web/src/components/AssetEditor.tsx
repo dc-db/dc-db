@@ -313,8 +313,8 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
   const networkDevice = isNetworkKind(fields.kind)
   const isHost = fields.kind === 'host'
   const isComputeAsset = !networkDevice
-  const teamLabel = isComputeAsset ? '团队' : '运维团队'
-  const projectLabel = isComputeAsset ? '项目' : '所属项目'
+  const teamLabel = '团队'
+  const projectLabel = '项目'
   const fieldOptions = useMemo(() => collectAssetFieldOptions(assets), [assets])
   const selectedBrandKey = fields.brand.trim().toLowerCase()
   const modelOptions = selectedBrandKey
@@ -343,8 +343,8 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
   const topRowClass = createFromList
     ? 'grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-3 gap-y-1'
     : 'grid gap-1.5'
-  const labelTextClass = createFromList ? 'text-right text-sm font-medium text-foreground' : 'text-sm font-medium text-foreground'
-  const topLabelTextClass = createFromList ? 'pt-1.5 text-right text-sm font-medium text-foreground' : 'text-sm font-medium text-foreground'
+  const labelTextClass = 'text-left text-sm font-medium text-foreground'
+  const topLabelTextClass = createFromList ? 'pt-1.5 text-left text-sm font-medium text-foreground' : 'text-left text-sm font-medium text-foreground'
   const errorClass = createFromList ? 'col-start-2 field-error' : 'field-error'
 
   return (
