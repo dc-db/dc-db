@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Switch } from './ui/switch'
+import { AutocompleteInput } from './AutocompleteInput'
 import { SearchableSelect } from './SearchableSelect'
 import { Textarea } from './ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
@@ -140,7 +141,7 @@ function Choice({ value, options, onChange, disabled, className, ariaLabel }: {
   disabled?: boolean; className?: string; ariaLabel?: string
 }) {
   return <Select value={value || '__empty__'} disabled={disabled} onValueChange={next => onChange(next === '__empty__' ? '' : next)}>
-    <SelectTrigger className={className} aria-label={ariaLabel}><SelectValue /></SelectTrigger>
+    <SelectTrigger className={className ?? 'w-full'} aria-label={ariaLabel}><SelectValue /></SelectTrigger>
     <SelectContent>{options.map(option => <SelectItem key={option.value || '__empty__'} value={option.value || '__empty__'}>{option.label}</SelectItem>)}</SelectContent>
   </Select>
 }
@@ -336,118 +337,173 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
     : []
   const diskSummaryFooter = formatDiskTooltipLines(previewDisks).footer
 
-  return (
-    <form onSubmit={event => { event.preventDefault(); save() }} className={`grid grid-cols-2 gap-4${createFromList ? ' asset-create-form' : ''}`}>
-      {(validation || error) && <p role="alert" className="col-span-2 text-destructive">{validation || error}</p>}
-      <label className={errors.name ? 'grid gap-2 asset-field-name field-invalid' : 'grid gap-2 asset-field-name'}><span>{createFromList ? (networkDevice ? '设备名称' : fields.kind === 'vm' ? '虚拟机名称' : '服务器名称') : '资源名称'} <span className="text-destructive" aria-hidden="true">*</span></span><Input required value={fields.name} maxLength={160} aria-invalid={!!errors.name} onChange={event => update('name', event.target.value)} />{errors.name && <span className="field-error" role="alert">{errors.name}</span>}</label>
+  const rowClass = createFromList
+    ? 'grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 gap-y-1'
+    : 'grid gap-1.5'
+  const topRowClass = createFromList
+    ? 'grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-3 gap-y-1'
+    : 'grid gap-1.5'
+  const labelTextClass = createFromList ? 'text-right text-sm font-medium text-foreground' : 'text-sm font-medium text-foreground'
+  const topLabelTextClass = createFromList ? 'pt-1.5 text-right text-sm font-medium text-foreground' : 'text-sm font-medium text-foreground'
+  const errorClass = createFromList ? 'col-start-2 field-error' : 'field-error'
 
-      {(!createFromList || networkDevice) && <label className="grid gap-2 asset-field-kind"><span>{createFromList ? '设备类型' : '资源类型'} <span className="text-destructive" aria-hidden="true">*</span></span><Choice value={fields.kind} disabled={!!asset} onChange={value => update('kind', value as Kind)} options={(createFromList ? NETWORK_KINDS : ALL_KINDS).map(value => ({ value, label: KIND_LABELS[value] }))} /></label>}
+  return (
+    <form onSubmit={event => { event.preventDefault(); save() }} className={createFromList ? 'grid gap-2.5 asset-create-form' : 'grid grid-cols-2 gap-4'}>
+      {(validation || error) && <p role="alert" className={createFromList ? 'text-destructive' : 'col-span-2 text-destructive'}>{validation || error}</p>}
+
+      <label className={errors.name ? `${rowClass} field-invalid` : rowClass}>
+        <span className={labelTextClass}>
+          {createFromList ? (networkDevice ? '设备名称' : fields.kind === 'vm' ? '虚拟机名称' : '服务器名称') : '资源名称'}{' '}
+          <span className="text-destructive" aria-hidden="true">*</span>
+        </span>
+        <Input
+          required
+          value={fields.name}
+          maxLength={160}
+          placeholder={networkDevice ? '如 sw-core-01' : fields.kind === 'vm' ? '如 vm-01' : '如 srv-01'}
+          aria-invalid={!!errors.name}
+          onChange={event => update('name', event.target.value)}
+        />
+        {errors.name && <span className={errorClass} role="alert">{errors.name}</span>}
+      </label>
+
+      {(!createFromList || networkDevice) && (
+        <label className={rowClass}>
+          <span className={labelTextClass}>
+            {createFromList ? '设备类型' : '资源类型'}{' '}
+            <span className="text-destructive" aria-hidden="true">*</span>
+          </span>
+          <Choice
+            value={fields.kind}
+            disabled={!!asset}
+            onChange={value => update('kind', value as Kind)}
+            options={(createFromList ? NETWORK_KINDS : ALL_KINDS).map(value => ({ value, label: KIND_LABELS[value] }))}
+          />
+        </label>
+      )}
+
       {isHost && (
-        <div className={errors.brand ? 'grid gap-2 asset-field-brand field-invalid' : 'grid gap-2 asset-field-brand'}>
-          <span>品牌</span>
-          {fieldOptions.brands.length > 0 ? (
-            <SearchableSelect
-              label="品牌"
-              placeholder="选择或输入品牌，如 Dell、华为"
-              value={fields.brand}
-              onChange={value => update('brand', value)}
-              options={fieldOptions.brands}
-              allowCustom
-              maxLength={80}
-              ariaInvalid={!!errors.brand}
-              indicator="down"
-            />
-          ) : (
-            <Input
-              value={fields.brand}
-              maxLength={80}
-              placeholder="例如：Dell、华为、浪潮"
-              aria-label="品牌"
-              aria-invalid={!!errors.brand}
-              onChange={event => update('brand', event.target.value)}
-            />
-          )}
-          {errors.brand && <span className="field-error" role="alert">{errors.brand}</span>}
+        <div className={errors.brand ? `${rowClass} field-invalid` : rowClass}>
+          <span className={labelTextClass}>品牌</span>
+          <AutocompleteInput
+            ariaLabel="品牌"
+            placeholder="如 Dell、华为"
+            value={fields.brand}
+            onChange={value => update('brand', value)}
+            options={fieldOptions.brands}
+            maxLength={80}
+            ariaInvalid={!!errors.brand}
+          />
+          {errors.brand && <span className={errorClass} role="alert">{errors.brand}</span>}
         </div>
       )}
+
       {isHost && (
-        <div className={errors.model ? 'grid gap-2 asset-field-model field-invalid' : 'grid gap-2 asset-field-model'}>
-          <span>型号</span>
-          {modelOptions.length > 0 ? (
-            <SearchableSelect
-              label="型号"
-              placeholder="选择或输入型号，如 PowerEdge R750"
-              value={fields.model}
-              onChange={value => update('model', value)}
-              options={modelOptions}
-              allowCustom
-              maxLength={120}
-              ariaInvalid={!!errors.model}
-              indicator="down"
-            />
-          ) : (
-            <Input
-              value={fields.model}
-              maxLength={120}
-              placeholder="例如：PowerEdge R750"
-              aria-label="型号"
-              aria-invalid={!!errors.model}
-              onChange={event => update('model', event.target.value)}
-            />
-          )}
-          {errors.model && <span className="field-error" role="alert">{errors.model}</span>}
+        <div className={errors.model ? `${rowClass} field-invalid` : rowClass}>
+          <span className={labelTextClass}>型号</span>
+          <AutocompleteInput
+            ariaLabel="型号"
+            placeholder="如 PowerEdge R750"
+            value={fields.model}
+            onChange={value => update('model', value)}
+            options={modelOptions}
+            maxLength={120}
+            ariaInvalid={!!errors.model}
+          />
+          {errors.model && <span className={errorClass} role="alert">{errors.model}</span>}
         </div>
       )}
-      {!networkDevice && <label className="grid gap-2 asset-field-platform">平台<Choice value={fields.platform} onChange={value => update('platform', value as AssetFields['platform'])} options={[{ value: '', label: '未分配' }, { value: 'pve', label: 'Proxmox VE' }, { value: 'kvm', label: 'KVM' }, { value: 'esxi', label: 'VMware ESXi' }]} /></label>}
-      <div className="grid gap-2 asset-field-environment">
-        <span>环境</span>
-        {fieldOptions.environments.length > 0 ? (
-          <SearchableSelect
-            label="环境"
-            placeholder="选择或输入环境，如 生产"
-            value={fields.environment}
-            onChange={value => update('environment', value)}
-            options={fieldOptions.environments}
-            allowCustom
-            maxLength={40}
-            indicator="down"
-          />
-        ) : (
-          <Input
-            value={fields.environment}
-            maxLength={40}
-            placeholder="例如：生产"
-            aria-label="环境"
-            onChange={event => update('environment', event.target.value)}
-          />
-        )}
-      </div>
-      {createFromList && <hr className="asset-create-divider" />}
-      {!networkDevice && <div className="col-span-2 grid grid-cols-2 gap-3 asset-create-capacity">
-        <label className={errors.cpu ? 'grid gap-2 field-invalid' : 'grid gap-2'}><span>CPU <span className="text-destructive" aria-hidden="true">*</span></span><Input type="number" required min={1} max={65536} step={1} placeholder="如 16" value={fields.cpu > 0 ? fields.cpu : ''} aria-invalid={!!errors.cpu} onChange={event => update('cpu', event.target.value === '' ? 0 : Number(event.target.value))} />{errors.cpu && <span className="field-error" role="alert">{errors.cpu}</span>}</label>
-        <label className={errors.memoryMiB ? 'grid gap-2 field-invalid' : 'grid gap-2'}><span>内存 <span className="text-destructive" aria-hidden="true">*</span></span><Input required value={memory} maxLength={24} placeholder="如 64G、512M" aria-invalid={!!errors.memoryMiB} onChange={event => { setMemory(event.target.value); setErrors(current => { const next = { ...current }; delete next.memoryMiB; return next }) }} />{errors.memoryMiB && <span className="field-error" role="alert">{errors.memoryMiB}</span>}</label>
-      </div>}
+
       {!networkDevice && (
-        <div className="col-span-2 flex flex-col gap-2 pt-1 asset-create-disks">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-baseline gap-2">
-              <span>硬盘</span>
+        <label className={rowClass}>
+          <span className={labelTextClass}>平台</span>
+          <Choice
+            value={fields.platform}
+            onChange={value => update('platform', value as AssetFields['platform'])}
+            options={[{ value: '', label: '未分配' }, { value: 'pve', label: 'Proxmox VE' }, { value: 'kvm', label: 'KVM' }, { value: 'esxi', label: 'VMware ESXi' }]}
+          />
+        </label>
+      )}
+
+      <div className={rowClass}>
+        <span className={labelTextClass}>环境</span>
+        <AutocompleteInput
+          ariaLabel="环境"
+          placeholder="如 生产"
+          value={fields.environment}
+          onChange={value => update('environment', value)}
+          options={fieldOptions.environments}
+          maxLength={40}
+        />
+      </div>
+
+      {createFromList && <hr className="asset-create-divider" />}
+
+      {!networkDevice && (
+        <label className={errors.cpu ? `${rowClass} field-invalid` : rowClass}>
+          <span className={labelTextClass}>
+            CPU <span className="text-destructive" aria-hidden="true">*</span>
+          </span>
+          <Input
+            type="number"
+            required
+            min={1}
+            max={65536}
+            step={1}
+            placeholder="如 16"
+            value={fields.cpu > 0 ? fields.cpu : ''}
+            aria-invalid={!!errors.cpu}
+            onChange={event => update('cpu', event.target.value === '' ? 0 : Number(event.target.value))}
+          />
+          {errors.cpu && <span className={errorClass} role="alert">{errors.cpu}</span>}
+        </label>
+      )}
+
+      {!networkDevice && (
+        <label className={errors.memoryMiB ? `${rowClass} field-invalid` : rowClass}>
+          <span className={labelTextClass}>
+            内存 <span className="text-destructive" aria-hidden="true">*</span>
+          </span>
+          <Input
+            required
+            value={memory}
+            maxLength={24}
+            placeholder="如 64G"
+            aria-invalid={!!errors.memoryMiB}
+            onChange={event => {
+              setMemory(event.target.value)
+              setErrors(current => {
+                const next = { ...current }
+                delete next.memoryMiB
+                return next
+              })
+            }}
+          />
+          {errors.memoryMiB && <span className={errorClass} role="alert">{errors.memoryMiB}</span>}
+        </label>
+      )}
+
+      {!networkDevice && (
+        <div className={createFromList ? 'flex flex-col gap-1.5 asset-create-disks' : 'col-span-2 flex flex-col gap-2 pt-1 asset-create-disks'}>
+          <div className={createFromList ? 'grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3' : 'flex items-center justify-between gap-2'}>
+            <span className={labelTextClass}>硬盘</span>
+            <div className="flex min-w-0 items-center justify-between gap-2">
               <span className="truncate text-xs text-muted-foreground tabular-nums">
-                {diskSummaryFooter || '可选，支持录入多块磁盘'}
+                {diskSummaryFooter || '可选'}
               </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={diskRows.length >= 32}
+                onClick={addDiskRow}
+              >
+                <Plus />添加硬盘
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={diskRows.length >= 32}
-              onClick={addDiskRow}
-            >
-              <Plus />添加硬盘
-            </Button>
           </div>
           {diskRows.length > 0 && (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {diskRows.map((row, index) => {
                 const invalidField = invalidDisk?.key === row.key ? invalidDisk.field : null
                 return (
@@ -474,7 +530,7 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
                       <div
                         role="group"
                         aria-label={`第 ${index + 1} 行容量单位`}
-                        className="inline-flex h-9 shrink-0 overflow-hidden rounded-r-md border border-input bg-muted/40 dark:bg-input/20"
+                        className="inline-flex shrink-0 self-stretch overflow-hidden rounded-r-md border border-input bg-muted/40 dark:bg-input/20"
                       >
                         {(['GiB', 'TiB'] as const).map(unit => {
                           const active = row.unit === unit
@@ -543,12 +599,36 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
           {errors.disks && <span className="field-error" role="alert">{errors.disks}</span>}
         </div>
       )}
-      <label className="col-span-2 grid gap-2 asset-create-address">管理地址 / IP<Input value={fields.address} maxLength={160} placeholder="例如：192.0.2.11" onChange={event => { const address = event.target.value; setFields(current => ({ ...current, address, probeEnabled: address.trim() ? current.probeEnabled : false })) }} /></label>
-      <div className="col-span-2 flex items-center gap-3 asset-create-probe"><Switch id="asset-probe" checked={fields.probeEnabled} disabled={!fields.address.trim()} onCheckedChange={checked => update('probeEnabled', checked)} /><label htmlFor="asset-probe">开启 Ping 存活探测</label></div>
+      <label className={createFromList ? rowClass : 'col-span-2 grid gap-1.5'}>
+        <span className={labelTextClass}>管理地址 / IP</span>
+        <Input
+          value={fields.address}
+          maxLength={160}
+          placeholder="192.0.2.11"
+          onChange={event => {
+            const address = event.target.value
+            setFields(current => ({ ...current, address, probeEnabled: address.trim() ? current.probeEnabled : false }))
+          }}
+        />
+      </label>
+
+      <div className={createFromList ? 'grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3' : 'col-span-2 flex items-center gap-3'}>
+        <label htmlFor="asset-probe" className={labelTextClass}>Ping 存活探测</label>
+        <div className="flex items-center">
+          <Switch
+            id="asset-probe"
+            checked={fields.probeEnabled}
+            disabled={!fields.address.trim()}
+            onCheckedChange={checked => update('probeEnabled', checked)}
+          />
+        </div>
+      </div>
+
       {createFromList && <hr className="asset-create-divider" />}
+
       {rooms && (
-        <label className="grid gap-2 asset-field-room">
-          所属数据中心
+        <label className={rowClass}>
+          <span className={labelTextClass}>所属数据中心</span>
           <Choice
             value={roomId ? String(roomId) : ''}
             disabled={!!mountedRoomId}
@@ -557,32 +637,79 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
           />
         </label>
       )}
-      <label className="grid gap-2 asset-field-group">{projectLabel}<Choice value={fields.groupId ? String(fields.groupId) : ''} onChange={value => update('groupId', Number(value || 0))} options={[{ value: '', label: '未分配' }, ...groups.map(group => ({ value: String(group.id), label: group.name }))]} /></label>
-      <div className="grid gap-2"><span>{teamLabel}</span><SearchableSelect label={teamLabel} placeholder="未分配" value={fields.teamId ? String(fields.teamId) : ''} onChange={value => update('teamId', Number(value))} options={teams.map(team => ({ value: String(team.id), label: team.name }))} indicator="down" triggerClassName="max-w-64" /></div>
-      {networkDevice && <div className="grid gap-2 asset-field-owner"><span>负责人</span><SearchableSelect
-        label="负责人" placeholder="未分配"
-        value={fields.personId ? String(fields.personId) : fields.owner ? 'legacy' : ''}
-        onChange={value => {
-          if (value === 'legacy') return
-          setFields(current => ({ ...current, personId: Number(value), owner: '' }))
-        }}
-        options={[
-          ...(fields.owner && !fields.personId ? [{ value: 'legacy', label: fields.owner }] : []),
-          ...people.map(person => ({ value: String(person.id), label: person.name })),
-        ]}
-        indicator="down" triggerClassName="max-w-64"
-      /></div>}
-      {!networkDevice && <div className="col-span-2 grid gap-2 asset-create-services">
-        <span className="leading-9">运行服务</span>
-        <ServicePicker
-          values={serviceRows.map(row => row.name).filter(Boolean)}
-          registeredServices={services}
-          onChange={names => setServiceRows(names.map(name => ({ name })))}
+
+      <label className={rowClass}>
+        <span className={labelTextClass}>{projectLabel}</span>
+        <Choice
+          value={fields.groupId ? String(fields.groupId) : ''}
+          onChange={value => update('groupId', Number(value || 0))}
+          options={[{ value: '', label: '未分配' }, ...groups.map(group => ({ value: String(group.id), label: group.name }))]}
         />
-      </div>}
-      {asset && <label className="col-span-2 grid gap-2 asset-field-lifecycle">生命周期<Choice value={fields.lifecycle} onChange={value => update('lifecycle', value as AssetFields['lifecycle'])} options={[{ value: 'active', label: '在册' }, { value: 'retired', label: '已退役' }]} /></label>}
-      <label className="col-span-2 grid gap-2 asset-field-notes">备注<Textarea value={fields.notes} rows={createFromList ? 2 : 3} maxLength={2500} onChange={event => update('notes', event.target.value)} /></label>
-      <div className="col-span-2 flex justify-end gap-2 asset-field-actions"><Button type="button" variant="outline" onClick={onCancel}>取消</Button><Button type="submit" disabled={busy}>{busy ? '正在保存…' : '保存资产'}</Button></div>
+      </label>
+
+      <div className={rowClass}>
+        <span className={labelTextClass}>{teamLabel}</span>
+        <SearchableSelect
+          label={teamLabel}
+          placeholder="未分配"
+          value={fields.teamId ? String(fields.teamId) : ''}
+          onChange={value => update('teamId', Number(value))}
+          options={teams.map(team => ({ value: String(team.id), label: team.name }))}
+          indicator="down"
+        />
+      </div>
+
+      {networkDevice && (
+        <div className={rowClass}>
+          <span className={labelTextClass}>负责人</span>
+          <SearchableSelect
+            label="负责人"
+            placeholder="未分配"
+            value={fields.personId ? String(fields.personId) : fields.owner ? 'legacy' : ''}
+            onChange={value => {
+              if (value === 'legacy') return
+              setFields(current => ({ ...current, personId: Number(value), owner: '' }))
+            }}
+            options={[
+              ...(fields.owner && !fields.personId ? [{ value: 'legacy', label: fields.owner }] : []),
+              ...people.map(person => ({ value: String(person.id), label: person.name })),
+            ]}
+            indicator="down"
+          />
+        </div>
+      )}
+
+      {!networkDevice && (
+        <div className={createFromList ? topRowClass : 'col-span-2 grid gap-1.5'}>
+          <span className={topLabelTextClass}>运行服务</span>
+          <ServicePicker
+            values={serviceRows.map(row => row.name).filter(Boolean)}
+            registeredServices={services}
+            onChange={names => setServiceRows(names.map(name => ({ name })))}
+          />
+        </div>
+      )}
+
+      {asset && (
+        <label className={createFromList ? rowClass : 'col-span-2 grid gap-1.5'}>
+          <span className={labelTextClass}>生命周期</span>
+          <Choice
+            value={fields.lifecycle}
+            onChange={value => update('lifecycle', value as AssetFields['lifecycle'])}
+            options={[{ value: 'active', label: '在册' }, { value: 'retired', label: '已退役' }]}
+          />
+        </label>
+      )}
+
+      <label className={createFromList ? topRowClass : 'col-span-2 grid gap-1.5'}>
+        <span className={topLabelTextClass}>备注</span>
+        <Textarea value={fields.notes} rows={2} maxLength={2500} placeholder="可选" onChange={event => update('notes', event.target.value)} />
+      </label>
+
+      <div className={createFromList ? 'flex justify-end gap-2 pt-1' : 'col-span-2 flex justify-end gap-2 pt-1'}>
+        <Button type="button" variant="outline" onClick={onCancel}>取消</Button>
+        <Button type="submit" disabled={busy}>{busy ? '正在保存…' : '保存资产'}</Button>
+      </div>
     </form>
   )
 }

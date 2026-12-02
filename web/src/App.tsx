@@ -34,7 +34,7 @@ import type { AssetLocation, Facilities } from './facilities'
 import { isNetworkKind, KIND_LABELS, kindLabel, NETWORK_KINDS } from './kinds'
 import type { Page } from './types'
 import { AssetEditor, collectAssetFieldOptions } from './components/AssetEditor'
-import { SearchableSelect } from './components/SearchableSelect'
+import { AutocompleteInput } from './components/AutocompleteInput'
 import { RoomTreeLayout, type RoomFilter } from './components/RoomTreeLayout'
 import { AssetInterfaces } from './components/AssetInterfaces'
 import { AssetRelationGraph } from './components/AssetRelationGraph'
@@ -2154,7 +2154,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
       </Layout>
 
       <Modal
-        open={createOpen} title={isNetworkKind(newKind) ? '新增网络设备' : newKind === 'vm' ? '新增虚拟机' : '新增服务器'} width={620} footer={null} bodyClassName="asset-create-dialog-body"
+        open={createOpen} title={isNetworkKind(newKind) ? '新增网络设备' : newKind === 'vm' ? '新增虚拟机' : '新增服务器'} width={540} footer={null} bodyClassName="asset-create-dialog-body"
         onCancel={() => closeCreate()}
       >
         {createOpen && <AssetEditor
@@ -2167,7 +2167,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
       </Modal>
 
       <Modal
-        open={assetImportOpen} title="导入设备" width={460}
+        open={assetImportOpen} title="导入设备" width={420}
         onCancel={() => { if (!previewing) { setAssetImportOpen(false); setAssetImportFile(null) } }}
         footer={(
           <Space wrap>
@@ -2262,7 +2262,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
 
       <Modal
         open={bulkOpen} title={`批量编辑 ${selectedAssetIds.length} 条资产`}
-        footer={null} width={520} destroyOnHidden
+        footer={null} width={460} destroyOnHidden
         onCancel={() => { if (!bulkSaving) { setBulkOpen(false); setBulkError('') } }}
       >
         {bulkError && <Alert type="error" showIcon message={bulkError} className="bulk-alert" />}
@@ -2293,60 +2293,42 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
               {page === 'host' && (
                 <>
                   <Form.Item label="品牌" name="brand" extra="留空表示不修改">
-                    {assetFieldOptions.brands.length > 0 ? (
-                      <SearchableSelect
-                        label="品牌"
-                        placeholder="不修改"
-                        value={String(bulkForm.values.brand ?? '')}
-                        onChange={value => bulkForm.set('brand', value)}
-                        options={assetFieldOptions.brands}
-                        allowCustom
-                        maxLength={80}
-                        indicator="down"
-                      />
-                    ) : (
-                      <Input maxLength={80} placeholder="例如：Dell、华为、浪潮" />
-                    )}
+                    <AutocompleteInput
+                      ariaLabel="品牌"
+                      placeholder="不修改"
+                      value={String(bulkForm.values.brand ?? '')}
+                      onChange={value => bulkForm.set('brand', value)}
+                      options={assetFieldOptions.brands}
+                      maxLength={80}
+                    />
                   </Form.Item>
                   <Form.Item label="型号" name="model" extra="留空表示不修改">
-                    {bulkModelOptions.length > 0 ? (
-                      <SearchableSelect
-                        label="型号"
-                        placeholder="不修改"
-                        value={String(bulkForm.values.model ?? '')}
-                        onChange={value => bulkForm.set('model', value)}
-                        options={bulkModelOptions}
-                        allowCustom
-                        maxLength={120}
-                        indicator="down"
-                      />
-                    ) : (
-                      <Input maxLength={120} placeholder="例如：PowerEdge R750" />
-                    )}
+                    <AutocompleteInput
+                      ariaLabel="型号"
+                      placeholder="不修改"
+                      value={String(bulkForm.values.model ?? '')}
+                      onChange={value => bulkForm.set('model', value)}
+                      options={bulkModelOptions}
+                      maxLength={120}
+                    />
                   </Form.Item>
                 </>
               )}
             </>
           ) : (
             <Form.Item label="负责人" name="owner" extra="留空表示不修改">
-              <Input maxLength={512} placeholder="例如：平台组" />
+              <Input maxLength={512} placeholder="如 平台组" />
             </Form.Item>
           )}
           <Form.Item label="环境" name="environment" extra="留空表示不修改">
-            {assetFieldOptions.environments.length > 0 ? (
-              <SearchableSelect
-                label="环境"
-                placeholder="不修改"
-                value={String(bulkForm.values.environment ?? '')}
-                onChange={value => bulkForm.set('environment', value)}
-                options={assetFieldOptions.environments}
-                allowCustom
-                maxLength={40}
-                indicator="down"
-              />
-            ) : (
-              <Input maxLength={40} placeholder="例如：生产" />
-            )}
+            <AutocompleteInput
+              ariaLabel="环境"
+              placeholder="不修改"
+              value={String(bulkForm.values.environment ?? '')}
+              onChange={value => bulkForm.set('environment', value)}
+              options={assetFieldOptions.environments}
+              maxLength={40}
+            />
           </Form.Item>
           <div className="bulk-modal-actions">
             <Space>
