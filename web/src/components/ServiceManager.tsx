@@ -12,7 +12,7 @@ import { DataTable } from './DataTable'
 import { PageHeader } from './PageHeader'
 import { RowActionsMenu } from './RowActionsMenu'
 import { ServiceFormDialog } from './ServiceFormDialog'
-import { ServiceIcon } from './ServiceIcon'
+import { ServiceIcon, ServiceLabel } from './ServiceIcon'
 import {
   buildFacetedOptions, ClearFiltersButton, DataTableViewOptions, matchesMultiFilter,
 } from './TableColumnControls'
@@ -159,10 +159,7 @@ export function ServiceManager({ editable, assets, groups, onOpenAsset, onSessio
       sortingFn: (a, b) => a.original.name.localeCompare(b.original.name, 'zh-CN', { numeric: true }),
       meta: { cellClassName: 'whitespace-nowrap' },
       cell: ({ row }) => (
-        <span className="inline-flex items-center gap-2">
-          <ServiceIcon name={row.original.name} category={resolvedCategory(row.original) || undefined} />
-          <span className="font-medium">{row.original.name}</span>
-        </span>
+        <ServiceLabel name={row.original.name} category={resolvedCategory(row.original) || undefined} />
       ),
     },
     {

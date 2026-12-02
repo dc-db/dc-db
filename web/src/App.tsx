@@ -62,7 +62,7 @@ import {
   matchesMultiFilter,
 } from './components/TableColumnControls'
 import { BulkActionBar } from './components/TableSelectionControls'
-import { ServiceIcon } from './components/ServiceIcon'
+import { ServiceIcon, ServiceLabel } from './components/ServiceIcon'
 import { ServiceManager } from './components/ServiceManager'
 import { serviceCategory } from './serviceCatalog'
 import { UserManager } from './components/UserManager'
@@ -1470,9 +1470,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
           const service = bound[0]
           const remaining = bound.slice(1).map(item => item.name).join('、')
           return <div className="flex min-w-0 items-center gap-2">
-            <button type="button" className="asset-service-chip min-w-0" onClick={() => void openAsset(asset.id)} aria-label={`${service.name}，查看${asset.name}详情`} title={service.name}>
-              <ServiceIcon name={service.name} category={service.category || serviceCategory(service.name)} /><span className="truncate">{service.name}</span>
-            </button>
+            <ServiceLabel name={service.name} category={service.category} />
             {remaining && <Tooltip title={remaining}><span className="shrink-0 text-muted-foreground" tabIndex={0} aria-label={`另外 ${bound.length - 1} 个服务：${remaining}`}>+{bound.length - 1}</span></Tooltip>}
           </div>
         },

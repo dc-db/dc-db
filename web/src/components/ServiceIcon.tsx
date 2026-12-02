@@ -3,6 +3,7 @@ import {
   Activity, Box, Database, Globe, HardDrive, Layers,
   MessageSquare, Search, Wrench, Zap,
 } from 'lucide-react'
+import { serviceCategory } from '../serviceCatalog'
 import { resolveServiceIcon } from '../serviceIcons'
 
 const categoryFallbackIcons: Record<string, typeof Box> = {
@@ -44,6 +45,26 @@ export function ServiceIcon({ name, category }: { name: string; category?: strin
   return (
     <span className="service-icon" title={category || '服务'}>
       <Fallback className="size-3.5 text-muted-foreground" aria-hidden="true" />
+    </span>
+  )
+}
+
+export function ServiceLabel({
+  name,
+  category,
+  className,
+}: {
+  name: string
+  category?: string
+  className?: string
+}) {
+  return (
+    <span
+      className={className ? `inline-flex min-w-0 items-center gap-2 ${className}` : 'inline-flex min-w-0 items-center gap-2'}
+      title={name}
+    >
+      <ServiceIcon name={name} category={category || serviceCategory(name) || undefined} />
+      <span className="truncate font-medium">{name}</span>
     </span>
   )
 }
