@@ -18,10 +18,12 @@ interface Props {
   triggerVariant?: 'outline' | 'ghost'
   indicator?: 'down' | 'both'
   allowCustom?: boolean
+  maxLength?: number
+  ariaInvalid?: boolean
 }
 
 /** Searchable, keyboard-operable single selection, with an optional empty value. */
-export function SearchableSelect({ value, onChange, options, label, placeholder = '请选择', disabled = false, allowClear = true, triggerClassName, triggerVariant = 'outline', indicator = 'both', allowCustom = false }: Props) {
+export function SearchableSelect({ value, onChange, options, label, placeholder = '请选择', disabled = false, allowClear = true, triggerClassName, triggerVariant = 'outline', indicator = 'both', allowCustom = false, maxLength, ariaInvalid }: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const chosen = options.find(option => option.value === value)
@@ -35,6 +37,7 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
         variant={triggerVariant}
         disabled={disabled}
         aria-label={`${label}：${displayValue}`}
+        aria-invalid={ariaInvalid || undefined}
         className={cn(
           'w-full justify-between rounded-md text-sm font-normal',
           triggerVariant === 'outline' &&
@@ -52,9 +55,9 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
       </Button>
     </PopoverTrigger>
     <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-56 p-0">
-      <Command label={`搜索${label}`}><CommandInput aria-label={`搜索${label}`} placeholder={`搜索${label}`} maxLength={allowCustom ? 160 : undefined} value={query} onValueChange={setQuery} /><CommandList><CommandEmpty>没有匹配的选项</CommandEmpty><CommandGroup>
+      <Command label={`搜索${label}`}><CommandInput aria-label={`搜索${label}`} placeholder={allowCustom ? `搜索或输入${label}` : `搜索${label}`} maxLength={maxLength ?? (allowCustom ? 160 : undefined)} value={query} onValueChange={setQuery} /><CommandList><CommandEmpty>{allowCustom ? `暂无已有${label}，可直接输入` : '没有匹配的选项'}</CommandEmpty><CommandGroup>
         {allowCustom && query.trim() && !options.some(option => option.label.toLowerCase() === query.trim().toLowerCase()) && <CommandItem value={query.trim()} onSelect={() => choose(query.trim())}>使用「{query.trim()}」</CommandItem>}
-        {allowClear && <CommandItem value="清除选择" onSelect={() => choose('')}>清除选择</CommandItem>}
+        {allowClear && hasValue && <CommandItem value="清除选择" onSelect={() => choose('')}>清除选择</CommandItem>}
         {options.map(option => <CommandItem key={option.value} value={`${option.label} ${option.value}`} onSelect={() => choose(option.value)}><Check className={`size-4 ${option.value === value ? 'opacity-100' : 'opacity-0'}`} />{option.label}</CommandItem>)}
       </CommandGroup></CommandList></Command>
     </PopoverContent>

@@ -33,7 +33,8 @@ import { assetLocations, assetRoomId, buildRoomCounts, locationLabel, matchesRoo
 import type { AssetLocation, Facilities } from './facilities'
 import { isNetworkKind, KIND_LABELS, kindLabel, NETWORK_KINDS } from './kinds'
 import type { Page } from './types'
-import { AssetEditor } from './components/AssetEditor'
+import { AssetEditor, collectAssetFieldOptions } from './components/AssetEditor'
+import { SearchableSelect } from './components/SearchableSelect'
 import { RoomTreeLayout, type RoomFilter } from './components/RoomTreeLayout'
 import { AssetInterfaces } from './components/AssetInterfaces'
 import { AssetRelationGraph } from './components/AssetRelationGraph'
@@ -394,6 +395,11 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
   const [bulkSaving, setBulkSaving] = useState(false)
   const [bulkError, setBulkError] = useState('')
   const [bulkForm] = Form.useForm()
+  const assetFieldOptions = useMemo(() => collectAssetFieldOptions(assets), [assets])
+  const bulkBrandKey = String(bulkForm.values.brand ?? '').trim().toLowerCase()
+  const bulkModelOptions = bulkBrandKey
+    ? (assetFieldOptions.brandModels[bulkBrandKey] ?? [])
+    : assetFieldOptions.models
 
   const systemChildren: NavLeaf[] = [
     { key: 'changes', label: '变更记录', icon: <HistoryOutlined /> },
@@ -1826,7 +1832,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
             </div>
         {editor ? (
           <AssetEditor
-            asset={selected} defaultKind={newKind} busy={saving} error={drawerError} groups={groups} people={people} teams={teams}
+            asset={selected} assets={assets} defaultKind={newKind} busy={saving} error={drawerError} groups={groups} people={people} teams={teams}
             services={registeredServices}
             rooms={facilities.rooms}
             defaultRoomId={typeof roomFilter === 'number' ? roomFilter : undefined}
@@ -2152,7 +2158,7 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
         onCancel={() => closeCreate()}
       >
         {createOpen && <AssetEditor
-          asset={null} defaultKind={newKind} createFromList busy={saving} error={drawerError} groups={groups} people={people} teams={teams}
+          asset={null} assets={assets} defaultKind={newKind} createFromList busy={saving} error={drawerError} groups={groups} people={people} teams={teams}
           services={registeredServices}
           rooms={facilities.rooms} defaultRoomId={typeof roomFilter === 'number' ? roomFilter : undefined}
           onSave={fields => void saveAsset(fields)}
@@ -2287,10 +2293,36 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
               {page === 'host' && (
                 <>
                   <Form.Item label="品牌" name="brand" extra="留空表示不修改">
-                    <Input maxLength={80} placeholder="例如：Dell、华为、浪潮" />
+                    {assetFieldOptions.brands.length > 0 ? (
+                      <SearchableSelect
+                        label="品牌"
+                        placeholder="不修改"
+                        value={String(bulkForm.values.brand ?? '')}
+                        onChange={value => bulkForm.set('brand', value)}
+                        options={assetFieldOptions.brands}
+                        allowCustom
+                        maxLength={80}
+                        indicator="down"
+                      />
+                    ) : (
+                      <Input maxLength={80} placeholder="例如：Dell、华为、浪潮" />
+                    )}
                   </Form.Item>
                   <Form.Item label="型号" name="model" extra="留空表示不修改">
-                    <Input maxLength={120} placeholder="例如：PowerEdge R750" />
+                    {bulkModelOptions.length > 0 ? (
+                      <SearchableSelect
+                        label="型号"
+                        placeholder="不修改"
+                        value={String(bulkForm.values.model ?? '')}
+                        onChange={value => bulkForm.set('model', value)}
+                        options={bulkModelOptions}
+                        allowCustom
+                        maxLength={120}
+                        indicator="down"
+                      />
+                    ) : (
+                      <Input maxLength={120} placeholder="例如：PowerEdge R750" />
+                    )}
                   </Form.Item>
                 </>
               )}
@@ -2301,7 +2333,20 @@ function Shell({ dark, themeMode, onThemeModeChange }: { dark: boolean; themeMod
             </Form.Item>
           )}
           <Form.Item label="环境" name="environment" extra="留空表示不修改">
-            <Input maxLength={128} placeholder="例如：生产" />
+            {assetFieldOptions.environments.length > 0 ? (
+              <SearchableSelect
+                label="环境"
+                placeholder="不修改"
+                value={String(bulkForm.values.environment ?? '')}
+                onChange={value => bulkForm.set('environment', value)}
+                options={assetFieldOptions.environments}
+                allowCustom
+                maxLength={40}
+                indicator="down"
+              />
+            ) : (
+              <Input maxLength={40} placeholder="例如：生产" />
+            )}
           </Form.Item>
           <div className="bulk-modal-actions">
             <Space>

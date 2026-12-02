@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Switch } from './ui/switch'
@@ -44,6 +44,7 @@ function buildInitialDiskRows(asset: Asset | null): DiskRow[] {
 
 interface Props {
   asset: Asset | null
+  assets?: Asset[]
   defaultKind: Kind
   busy: boolean
   error: string
@@ -57,6 +58,57 @@ interface Props {
   createFromList?: boolean
   onSave: (fields: AssetFields & { version: number; services?: ServiceInstance[] }) => void
   onCancel: () => void
+}
+
+export function collectAssetFieldOptions(assets: Pick<Asset, 'brand' | 'model' | 'environment'>[]) {
+  const brandMap = new Map<string, string>()
+  const modelMap = new Map<string, string>()
+  const modelsByBrand = new Map<string, Map<string, string>>()
+  const envMap = new Map<string, string>()
+
+  for (const item of assets) {
+    const brand = item.brand?.trim()
+    const model = item.model?.trim()
+    const env = item.environment?.trim()
+    if (brand) {
+      const key = brand.toLowerCase()
+      if (!brandMap.has(key)) brandMap.set(key, brand)
+    }
+    if (model) {
+      const modelKey = model.toLowerCase()
+      if (!modelMap.has(modelKey)) modelMap.set(modelKey, model)
+      if (brand) {
+        const brandKey = brand.toLowerCase()
+        let group = modelsByBrand.get(brandKey)
+        if (!group) {
+          group = new Map<string, string>()
+          modelsByBrand.set(brandKey, group)
+        }
+        if (!group.has(modelKey)) group.set(modelKey, model)
+      }
+    }
+    if (env) {
+      const key = env.toLowerCase()
+      if (!envMap.has(key)) envMap.set(key, env)
+    }
+  }
+
+  const sortValues = (values: Iterable<string>) =>
+    Array.from(values)
+      .sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }))
+      .map(value => ({ value, label: value }))
+
+  const brandModels: Record<string, { value: string; label: string }[]> = {}
+  for (const [brandKey, group] of modelsByBrand) {
+    brandModels[brandKey] = sortValues(group.values())
+  }
+
+  return {
+    brands: sortValues(brandMap.values()),
+    models: sortValues(modelMap.values()),
+    brandModels,
+    environments: sortValues(envMap.values()),
+  }
 }
 
 function buildInitialFields(asset: Asset | null, defaultKind: Kind): AssetFields {
@@ -93,7 +145,7 @@ function Choice({ value, options, onChange, disabled, className, ariaLabel }: {
   </Select>
 }
 
-export function AssetEditor({ asset, defaultKind, busy, error, groups, people, teams, services, rooms, defaultRoomId, mountedRoomId, createFromList = false, onSave, onCancel }: Props) {
+export function AssetEditor({ asset, assets = [], defaultKind, busy, error, groups, people, teams, services, rooms, defaultRoomId, mountedRoomId, createFromList = false, onSave, onCancel }: Props) {
   const [fields, setFields] = useState<AssetFields>(() => buildInitialFields(asset, defaultKind))
   const [serviceRows, setServiceRows] = useState<ServiceInstance[]>(() => (asset?.services ?? []).map(item => ({ ...item })))
   const [diskRows, setDiskRows] = useState<DiskRow[]>(() => buildInitialDiskRows(asset))
@@ -172,9 +224,17 @@ export function AssetEditor({ asset, defaultKind, busy, error, groups, people, t
     else if (name.length > 160) next.name = '资源名称不能超过 160 个字符'
     if (host && brand.length > 80) next.brand = '品牌不能超过 80 个字符'
     if (host && model.length > 120) next.model = '型号不能超过 120 个字符'
-    if (!Number.isFinite(fields.cpu) || fields.cpu < 0) next.cpu = 'CPU 核数须为 0 或正整数'
     const memoryMiB = parseMemory(memory)
-    if (!networkDevice && memoryMiB === null) next.memoryMiB = '请输入以 G 或 M 结尾的有效容量'
+    if (!networkDevice) {
+      if (!Number.isInteger(fields.cpu) || fields.cpu < 1 || fields.cpu > 65536) {
+        next.cpu = '请填写 1 至 65536 之间的 CPU 核数'
+      }
+      if (!memory.trim()) {
+        next.memoryMiB = '请填写内存容量，如 64G、512M'
+      } else if (memoryMiB === null || memoryMiB < 1) {
+        next.memoryMiB = '请输入大于 0 且以 G 或 M 结尾的有效容量'
+      }
+    }
 
     const parsedDisks: DiskSpec[] = []
     let nextInvalidDisk: { key: string; field: 'size' | 'count' | 'note' } | null = null
@@ -254,6 +314,11 @@ export function AssetEditor({ asset, defaultKind, busy, error, groups, people, t
   const isComputeAsset = !networkDevice
   const teamLabel = isComputeAsset ? '团队' : '运维团队'
   const projectLabel = isComputeAsset ? '项目' : '所属项目'
+  const fieldOptions = useMemo(() => collectAssetFieldOptions(assets), [assets])
+  const selectedBrandKey = fields.brand.trim().toLowerCase()
+  const modelOptions = selectedBrandKey
+    ? (fieldOptions.brandModels[selectedBrandKey] ?? [])
+    : fieldOptions.models
   const previewDisks: DiskSpec[] = isComputeAsset
     ? diskRows.reduce<DiskSpec[]>((acc, row) => {
         const rawSize = row.size.trim()
@@ -277,14 +342,90 @@ export function AssetEditor({ asset, defaultKind, busy, error, groups, people, t
       <label className={errors.name ? 'grid gap-2 asset-field-name field-invalid' : 'grid gap-2 asset-field-name'}><span>{createFromList ? (networkDevice ? '设备名称' : fields.kind === 'vm' ? '虚拟机名称' : '服务器名称') : '资源名称'} <span className="text-destructive" aria-hidden="true">*</span></span><Input required value={fields.name} maxLength={160} aria-invalid={!!errors.name} onChange={event => update('name', event.target.value)} />{errors.name && <span className="field-error" role="alert">{errors.name}</span>}</label>
 
       {(!createFromList || networkDevice) && <label className="grid gap-2 asset-field-kind"><span>{createFromList ? '设备类型' : '资源类型'} <span className="text-destructive" aria-hidden="true">*</span></span><Choice value={fields.kind} disabled={!!asset} onChange={value => update('kind', value as Kind)} options={(createFromList ? NETWORK_KINDS : ALL_KINDS).map(value => ({ value, label: KIND_LABELS[value] }))} /></label>}
-      {isHost && <label className={errors.brand ? 'grid gap-2 asset-field-brand field-invalid' : 'grid gap-2 asset-field-brand'}><span>品牌</span><Input value={fields.brand} maxLength={80} placeholder="例如：Dell、华为、浪潮" aria-invalid={!!errors.brand} onChange={event => update('brand', event.target.value)} />{errors.brand && <span className="field-error" role="alert">{errors.brand}</span>}</label>}
-      {isHost && <label className={errors.model ? 'grid gap-2 asset-field-model field-invalid' : 'grid gap-2 asset-field-model'}><span>型号</span><Input value={fields.model} maxLength={120} placeholder="例如：PowerEdge R750" aria-invalid={!!errors.model} onChange={event => update('model', event.target.value)} />{errors.model && <span className="field-error" role="alert">{errors.model}</span>}</label>}
+      {isHost && (
+        <div className={errors.brand ? 'grid gap-2 asset-field-brand field-invalid' : 'grid gap-2 asset-field-brand'}>
+          <span>品牌</span>
+          {fieldOptions.brands.length > 0 ? (
+            <SearchableSelect
+              label="品牌"
+              placeholder="选择或输入品牌，如 Dell、华为"
+              value={fields.brand}
+              onChange={value => update('brand', value)}
+              options={fieldOptions.brands}
+              allowCustom
+              maxLength={80}
+              ariaInvalid={!!errors.brand}
+              indicator="down"
+            />
+          ) : (
+            <Input
+              value={fields.brand}
+              maxLength={80}
+              placeholder="例如：Dell、华为、浪潮"
+              aria-label="品牌"
+              aria-invalid={!!errors.brand}
+              onChange={event => update('brand', event.target.value)}
+            />
+          )}
+          {errors.brand && <span className="field-error" role="alert">{errors.brand}</span>}
+        </div>
+      )}
+      {isHost && (
+        <div className={errors.model ? 'grid gap-2 asset-field-model field-invalid' : 'grid gap-2 asset-field-model'}>
+          <span>型号</span>
+          {modelOptions.length > 0 ? (
+            <SearchableSelect
+              label="型号"
+              placeholder="选择或输入型号，如 PowerEdge R750"
+              value={fields.model}
+              onChange={value => update('model', value)}
+              options={modelOptions}
+              allowCustom
+              maxLength={120}
+              ariaInvalid={!!errors.model}
+              indicator="down"
+            />
+          ) : (
+            <Input
+              value={fields.model}
+              maxLength={120}
+              placeholder="例如：PowerEdge R750"
+              aria-label="型号"
+              aria-invalid={!!errors.model}
+              onChange={event => update('model', event.target.value)}
+            />
+          )}
+          {errors.model && <span className="field-error" role="alert">{errors.model}</span>}
+        </div>
+      )}
       {!networkDevice && <label className="grid gap-2 asset-field-platform">平台<Choice value={fields.platform} onChange={value => update('platform', value as AssetFields['platform'])} options={[{ value: '', label: '未分配' }, { value: 'pve', label: 'Proxmox VE' }, { value: 'kvm', label: 'KVM' }, { value: 'esxi', label: 'VMware ESXi' }]} /></label>}
-      <label className="grid gap-2 asset-field-environment">环境<Input value={fields.environment} maxLength={40} placeholder="例如：生产" onChange={event => update('environment', event.target.value)} /></label>
+      <div className="grid gap-2 asset-field-environment">
+        <span>环境</span>
+        {fieldOptions.environments.length > 0 ? (
+          <SearchableSelect
+            label="环境"
+            placeholder="选择或输入环境，如 生产"
+            value={fields.environment}
+            onChange={value => update('environment', value)}
+            options={fieldOptions.environments}
+            allowCustom
+            maxLength={40}
+            indicator="down"
+          />
+        ) : (
+          <Input
+            value={fields.environment}
+            maxLength={40}
+            placeholder="例如：生产"
+            aria-label="环境"
+            onChange={event => update('environment', event.target.value)}
+          />
+        )}
+      </div>
       {createFromList && <hr className="asset-create-divider" />}
       {!networkDevice && <div className="col-span-2 grid grid-cols-2 gap-3 asset-create-capacity">
-        <label className={errors.cpu ? 'grid gap-2 field-invalid' : 'grid gap-2'}>CPU<Input type="number" min={0} max={65536} value={fields.cpu} aria-invalid={!!errors.cpu} onChange={event => update('cpu', Number(event.target.value))} />{errors.cpu && <span className="field-error" role="alert">{errors.cpu}</span>}</label>
-        <label className={errors.memoryMiB ? 'grid gap-2 field-invalid' : 'grid gap-2'}>内存<Input value={memory} maxLength={24} placeholder="如 1G、512M" aria-invalid={!!errors.memoryMiB} onChange={event => { setMemory(event.target.value); setErrors(current => { const next = { ...current }; delete next.memoryMiB; return next }) }} />{errors.memoryMiB && <span className="field-error" role="alert">{errors.memoryMiB}</span>}</label>
+        <label className={errors.cpu ? 'grid gap-2 field-invalid' : 'grid gap-2'}><span>CPU <span className="text-destructive" aria-hidden="true">*</span></span><Input type="number" required min={1} max={65536} step={1} placeholder="如 16" value={fields.cpu > 0 ? fields.cpu : ''} aria-invalid={!!errors.cpu} onChange={event => update('cpu', event.target.value === '' ? 0 : Number(event.target.value))} />{errors.cpu && <span className="field-error" role="alert">{errors.cpu}</span>}</label>
+        <label className={errors.memoryMiB ? 'grid gap-2 field-invalid' : 'grid gap-2'}><span>内存 <span className="text-destructive" aria-hidden="true">*</span></span><Input required value={memory} maxLength={24} placeholder="如 64G、512M" aria-invalid={!!errors.memoryMiB} onChange={event => { setMemory(event.target.value); setErrors(current => { const next = { ...current }; delete next.memoryMiB; return next }) }} />{errors.memoryMiB && <span className="field-error" role="alert">{errors.memoryMiB}</span>}</label>
       </div>}
       {!networkDevice && (
         <div className="col-span-2 flex flex-col gap-2 pt-1 asset-create-disks">
