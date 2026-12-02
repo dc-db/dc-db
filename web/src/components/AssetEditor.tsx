@@ -572,26 +572,13 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
         ]}
         indicator="down" triggerClassName="max-w-64"
       /></div>}
-      {!networkDevice && <div className="col-span-2 grid gap-3 asset-create-services">
-        <div>运行服务</div>
-        {serviceRows.map((service, index) => {
-          const excludedNames = serviceRows
-            .filter((_, i) => i !== index)
-            .map(row => row.name.trim())
-            .filter(Boolean)
-          return <div key={index} className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
-              <ServicePicker
-                value={service.name}
-                registeredServices={services}
-                excludedNames={excludedNames}
-                onChange={value => setServiceRows(rows => rows.map((row, i) => i === index ? { name: value } : row))}
-              />
-            </div>
-            <Button type="button" variant="ghost" size="icon" aria-label="删除服务" title="删除服务" onClick={() => setServiceRows(rows => rows.filter((_, i) => i !== index))}><Trash2 /></Button>
-          </div>
-        })}
-        <Button type="button" variant="outline" onClick={() => setServiceRows(rows => [...rows, { name: '' }])}><Plus />添加服务</Button>
+      {!networkDevice && <div className="col-span-2 grid gap-2 asset-create-services">
+        <span className="leading-9">运行服务</span>
+        <ServicePicker
+          values={serviceRows.map(row => row.name).filter(Boolean)}
+          registeredServices={services}
+          onChange={names => setServiceRows(names.map(name => ({ name })))}
+        />
       </div>}
       {asset && <label className="col-span-2 grid gap-2 asset-field-lifecycle">生命周期<Choice value={fields.lifecycle} onChange={value => update('lifecycle', value as AssetFields['lifecycle'])} options={[{ value: 'active', label: '在册' }, { value: 'retired', label: '已退役' }]} /></label>}
       <label className="col-span-2 grid gap-2 asset-field-notes">备注<Textarea value={fields.notes} rows={createFromList ? 2 : 3} maxLength={2500} onChange={event => update('notes', event.target.value)} /></label>

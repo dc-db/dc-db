@@ -539,7 +539,7 @@ html[data-theme="dark"] .ui-switch { background: #404040; }
 .asset-create-probe > .ui-switch { grid-column: 2; grid-row: 1; }
 .asset-create-form > .asset-create-capacity { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .asset-create-form .asset-create-capacity input { max-width: 160px; }
-.asset-create-form > .asset-create-services { grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 6px 12px; }
+.asset-create-form > .asset-create-services { grid-template-columns: 150px minmax(0, 1fr); align-items: start; gap: 6px 12px; }
 .asset-create-services > :not(:first-child) { grid-column: 2; }
 .asset-create-services .service-picker-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .asset-create-form .field-error { grid-column: 2; }
