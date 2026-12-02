@@ -803,7 +803,7 @@ export function VLANDetailView({
         id: `room-${vlan.roomId}`,
         kind: 'room',
         title: vlan.roomName,
-        subtitle: '所属数据中心',
+        subtitle: '数据中心',
         onClick: () => onOpenRoom(vlan.roomId!),
       })
       edges.push({ source: `room-${vlan.roomId}`, target: vlanNodeId })
@@ -892,7 +892,7 @@ export function VLANDetailView({
           <div className="svc-detail-stats">
             <div><span>VLAN ID</span><strong className="font-mono">{vlan.vid}</strong></div>
             <div>
-              <span>所属数据中心</span>
+              <span>数据中心</span>
               <strong className="text-base">
                 {vlan.roomId && vlan.roomName ? (
                   <Button variant="link" className="h-auto p-0 text-base font-semibold" onClick={() => onOpenRoom(vlan.roomId!)}>

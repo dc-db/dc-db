@@ -628,7 +628,7 @@ export function AssetEditor({ asset, assets = [], defaultKind, busy, error, grou
 
       {rooms && (
         <label className={rowClass}>
-          <span className={labelTextClass}>所属数据中心</span>
+          <span className={labelTextClass}>数据中心</span>
           <Choice
             value={roomId ? String(roomId) : ''}
             disabled={!!mountedRoomId}

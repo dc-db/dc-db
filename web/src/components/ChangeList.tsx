@@ -34,7 +34,7 @@ const fieldLabels: Record<string, string> = {
   observed: '采集信息', missingCount: '缺失次数',
   heightU: '机柜高度（U）',
   cidr: 'CIDR', gateway: '网关', vlan: 'VLAN', ip: 'IP 地址', assetId: '关联资产', label: '用途',
-  role: '角色', dnsName: 'DNS 名称', vid: 'VLAN ID', description: '描述', roomId: '所属数据中心',
+  role: '角色', dnsName: 'DNS 名称', vid: 'VLAN ID', description: '描述', roomId: '数据中心',
   face: '安装面', depth: '安装深度', passwordReset: '重置密码',
 }
 const userRoleLabels: Record<string, string> = { admin: '管理员', operator: '运维', viewer: '只读' }

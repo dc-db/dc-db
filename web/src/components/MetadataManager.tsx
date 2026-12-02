@@ -183,7 +183,7 @@ export function MetadataManager({ kind, title, hideTitle, editable, facilities, 
   function exportSelectedMetaCSV() {
     if (selectedEntries.length === 0) return
     const headers = withRoomTree
-      ? ['名称', '所属数据中心', '关联资产', '备注']
+      ? ['名称', '数据中心', '关联资产', '备注']
       : ['名称', '关联资产', '备注']
     const rows = selectedEntries.map(entry =>
       withRoomTree
@@ -253,7 +253,7 @@ export function MetadataManager({ kind, title, hideTitle, editable, facilities, 
     },
     ...(withRoomTree ? [{
       accessorKey: 'roomName',
-      header: '所属数据中心',
+      header: '数据中心',
       enableSorting: false,
       meta: {
         headerClassName: 'w-[18%]',
@@ -353,7 +353,7 @@ export function MetadataManager({ kind, title, hideTitle, editable, facilities, 
           <div className="space-y-2"><label htmlFor="metadata-name" className="text-sm font-medium">名称</label><Input id="metadata-name" required maxLength={80} value={fields.name} onChange={event => setFields({ ...fields, name: event.target.value })} /></div>
           {withRoomTree && facilities && (
             <div className="space-y-2">
-              <label htmlFor="metadata-room" className="text-sm font-medium">所属数据中心</label>
+              <label htmlFor="metadata-room" className="text-sm font-medium">数据中心</label>
               <OptionSelect id="metadata-room" className="w-full" value={String(fields.roomId ?? '')} onChange={value => setFields({ ...fields, roomId: value ? Number(value) : undefined })} options={[{ value: '', label: '可选' }, ...facilities.rooms.map(room => ({ value: String(room.id), label: room.name }))]} />
             </div>
           )}

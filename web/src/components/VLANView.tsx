@@ -182,7 +182,7 @@ export function VLANView({ editable, hideTitle, facilities, roomFilter, onRoomFi
     {
       id: 'roomName',
       accessorFn: row => row.roomName?.trim() || undefined,
-      header: '所属数据中心',
+      header: '数据中心',
       enableSorting: false,
       meta: {
         cellClassName: 'whitespace-nowrap',
@@ -288,7 +288,7 @@ export function VLANView({ editable, hideTitle, facilities, roomFilter, onRoomFi
 
   function formatVLANsCSVRows(items: VLAN[]) {
     return [
-      ['VLAN ID', '名称', '状态', '所属数据中心', '关联网段数', '描述'],
+      ['VLAN ID', '名称', '状态', '数据中心', '关联网段数', '描述'],
       ...items.map(vlan => [
         vlan.vid, vlan.name, statusMeta[vlan.status]?.label ?? vlan.status,
         vlan.roomName ?? '', vlan.prefixCount, vlan.description,
@@ -344,7 +344,7 @@ export function VLANView({ editable, hideTitle, facilities, roomFilter, onRoomFi
       <form className="space-y-4" onSubmit={event => { event.preventDefault(); void save() }}>
         <div className="grid grid-cols-3 gap-3"><div className="space-y-2"><label className="text-sm font-medium" htmlFor="vlan-id">VLAN ID</label><Input id="vlan-id" type="number" min={1} max={4094} required placeholder="1–4094" value={fields.vid || ''} onChange={event => setFields({ ...fields, vid: Number(event.target.value) })} /></div><div className="col-span-2 space-y-2"><label className="text-sm font-medium" htmlFor="vlan-name">名称</label><Input id="vlan-name" required maxLength={80} placeholder="例如：服务器区" value={fields.name} onChange={event => setFields({ ...fields, name: event.target.value })} /></div></div>
         <div className="space-y-2"><label className="text-sm font-medium" htmlFor="vlan-status">状态</label><OptionSelect id="vlan-status" className="w-full" value={fields.status} onChange={value => setFields({ ...fields, status: value as VLANFields['status'] })} options={Object.entries(statusMeta).map(([value, meta]) => ({ value, label: meta.label }))} /></div>
-        <div className="space-y-2"><label className="text-sm font-medium" htmlFor="vlan-room">所属数据中心</label><OptionSelect id="vlan-room" className="w-full" value={String(fields.roomId ?? '')} onChange={value => setFields({ ...fields, roomId: value ? Number(value) : undefined })} options={[{ value: '', label: '可选' }, ...rooms.map(room => ({ value: String(room.id), label: room.name }))]} /></div>
+        <div className="space-y-2"><label className="text-sm font-medium" htmlFor="vlan-room">数据中心</label><OptionSelect id="vlan-room" className="w-full" value={String(fields.roomId ?? '')} onChange={value => setFields({ ...fields, roomId: value ? Number(value) : undefined })} options={[{ value: '', label: '可选' }, ...rooms.map(room => ({ value: String(room.id), label: room.name }))]} /></div>
         <div className="space-y-2"><label className="text-sm font-medium" htmlFor="vlan-description">描述</label><Textarea id="vlan-description" rows={2} maxLength={200} placeholder="用途、网段规划等说明" value={fields.description} onChange={event => setFields({ ...fields, description: event.target.value })} /><div className="text-right text-xs text-muted-foreground">{fields.description.length} / 200</div></div>
         <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={() => setModalOpen(false)}>取消</Button><Button type="submit" disabled={busy}>{busy ? '保存中...' : '保存'}</Button></DialogFooter>
       </form>

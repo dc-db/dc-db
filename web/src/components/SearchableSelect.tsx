@@ -39,10 +39,10 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
         aria-label={`${label}：${displayValue}`}
         aria-invalid={ariaInvalid || undefined}
         className={cn(
-          'w-full justify-between rounded-md text-sm font-normal',
+          'w-full justify-between rounded-md px-2.5 text-sm font-normal shadow-none',
           triggerVariant === 'outline' &&
-            'border-border bg-background hover:bg-accent hover:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',
-          hasValue ? 'text-foreground' : 'text-muted-foreground',
+            'border-border bg-[var(--input-bg)] hover:bg-accent hover:text-foreground dark:border-input dark:bg-[var(--input-bg)] dark:hover:bg-accent/50',
+          hasValue || placeholder === '未分配' ? 'text-foreground' : 'text-muted-foreground',
           triggerClassName
         )}
       >
