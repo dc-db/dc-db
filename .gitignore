@@ -32,6 +32,9 @@ go.work.sum
 # .idea/
 # .vscode/
 
+# macOS Finder metadata
+.DS_Store
+
 # Local toolchain and build files
 /.tools/
 /bin/
